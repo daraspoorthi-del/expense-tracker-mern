@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0d0a14;
+            --bg-secondary: #1a1428;
+            --bg-tertiary: #241b35;
+            --bg-card: rgba(36, 27, 53, 0.8);
+            --border: rgba(168, 85, 247, 0.2);
+            --border-hover: rgba(168, 85, 247, 0.4);
+            --text-primary: #f5f0fa;
+            --text-secondary: #c4b5d6;
+            --text-muted: #8b7a9e;
+            --accent-primary: #a855f7;
+            --accent-secondary: #ec4899;
+            --accent-tertiary: #f472b6;
+            --gradient-primary: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f472b6 100%);
+            --gradient-bg: radial-gradient(ellipse at top right, rgba(168, 85, 247, 0.15) 0%, transparent 50%),
+                           radial-gradient(ellipse at bottom left, rgba(236, 72, 153, 0.12) 0%, transparent 50%),
+                           #0d0a14;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 8px 32px rgba(168, 85, 247, 0.15);
+            --shadow-lg: 0 16px 48px rgba(168, 85, 247, 0.2);
+            --radius-sm: 8px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { font-size: 16px; scroll-behavior: smooth; }
+        @media (max-width: 480px) { html { font-size: 14px; } }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gradient-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .bg-orb {
+            position: fixed; border-radius: 50%; filter: blur(80px);
+            pointer-events: none; z-index: 0; animation: float 20s ease-in-out infinite;
+        }
+        .bg-orb-1 { width: 400px; height: 400px; background: rgba(168, 85, 247, 0.15); top: -100px; right: -100px; animation-delay: 0s; }
+        .bg-orb-2 { width: 300px; height: 300px; background: rgba(236, 72, 153, 0.12); bottom: -50px; left: -50px; animation-delay: -7s; }
+        .bg-orb-3 { width: 200px; height: 200px; background: rgba(244, 114, 182, 0.1); top: 40%; left: 10%; animation-delay: -14s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(30px, -20px) scale(1.05); }
+            50% { transform: translate(-20px, 30px) scale(0.95); }
+            75% { transform: translate(25px, 25px) scale(1.02); }
+        }
+
+        .noise-overlay {
+            position: fixed; inset: 0; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 1;
+        }
+
+        .app-container { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 5vw, 2rem); }
+
+        .header { text-align: center; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); animation: fadeSlideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeSlideDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .header-icon {
+            width: 64px; height: 64px; margin: 0 auto 1rem;
+            background: var(--gradient-primary); border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: var(--shadow-md); animation: pulse 3s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%, 100% { box-shadow: var(--shadow-md); transform: scale(1); } 50% { box-shadow: 0 12px 48px rgba(168, 85, 247, 0.4); transform: scale(1.02); } }
+        .header-icon svg { width: 32px; height: 32px; stroke: white; }
+
+        .header h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+        .header p { color: var(--text-muted); font-size: clamp(0.95rem, 2vw, 1.1rem); font-weight: 400; }
+
+        .main-grid { display: grid; grid-template-columns: 1fr; gap: clamp(1rem, 3vw, 1.5rem); }
+        @media (min-width: 900px) { .main-grid { grid-template-columns: 380px 1fr; align-items: start; } }
+
+        .card {
+            background: var(--bg-card); backdrop-filter: blur(20px);
+            border: 1px solid var(--border); border-radius: var(--radius-lg);
+            padding: clamp(1.25rem, 3vw, 1.75rem); box-shadow: var(--shadow-sm);
+            transition: var(--transition); position: relative; overflow: hidden;
+        }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--gradient-primary); opacity: 0; transition: var(--transition); }
+        .card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+        .card:hover::before { opacity: 1; }
+        .card.sticky { position: sticky; top: clamp(1rem, 3vw, 1.5rem); }
+
+        .form-section { animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+        .summary-card { animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+        .filter-section { animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+        .list-section { animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both; }
+        @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .section-title { font-size: 1.125rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; }
+        .section-title::before { content: ''; width: 4px; height: 20px; background: var(--gradient-primary); border-radius: 2px; }
+
+        .expense-form { display: grid; gap: 1rem; }
+        .form-row { display: grid; gap: 0.75rem; }
+        @media (min-width: 480px) { .form-row.two-cols { grid-template-columns: 1fr 1fr; } }
+
+        .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .form-input, .form-select {
+            width: 100%; padding: 0.875rem 1rem; background: var(--bg-primary);
+            border: 1px solid var(--border); border-radius: var(--radius-md);
+            color: var(--text-primary); font-size: 0.9375rem; font-family: inherit;
+            transition: var(--transition); outline: none;
+        }
+        .form-input::placeholder { color: var(--text-muted); }
+        .form-input:hover, .form-select:hover { border-color: var(--border-hover); }
+        .form-input:focus, .form-select:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2); }
+
+        .form-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b7a9e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 3rem; }
+
+        .form-input.amount-input { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+        .submit-btn {
+            width: 100%; padding: 1rem 1.5rem; background: var(--gradient-primary);
+            border: none; border-radius: var(--radius-md); color: white;
+            font-size: 1rem; font-weight: 600; font-family: inherit; cursor: pointer;
+            transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+            margin-top: 0.5rem; box-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(168, 85, 247, 0.4); }
+        .submit-btn:active { transform: translateY(0); }
+        .submit-btn:focus-visible { outline: 2px solid var(--accent-tertiary); outline-offset: 2px; }
+        .submit-btn svg { width: 18px; height: 18px; }
+
+        .total-expense { text-align: center; padding: 1rem 0; }
+        .total-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+        .total-amount { font-size: clamp(2.5rem, 6vw, 3.5rem); font-weight: 800; font-variant-numeric: tabular-nums; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: -0.02em; line-height: 1.1; }
+        .expense-count { color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem; }
+        .expense-count span { color: var(--accent-tertiary); font-weight: 600; }
+
+        .filter-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .filter-chip {
+            padding: 0.5rem 1rem; background: var(--bg-primary); border: 1px solid var(--border);
+            border-radius: 100px; color: var(--text-secondary); font-size: 0.8125rem;
+            font-weight: 500; font-family: inherit; cursor: pointer; transition: var(--transition); white-space: nowrap;
+        }
+        .filter-chip:hover { border-color: var(--border-hover); color: var(--text-primary); background: var(--bg-tertiary); }
+        .filter-chip.active { background: var(--gradient-primary); border-color: transparent; color: white; box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3); }
+        .filter-chip:focus-visible { outline: 2px solid var(--accent-tertiary); outline-offset: 2px; }
+
+        .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+        .list-title { font-size: 1.125rem; font-weight: 700; }
+        .clear-all-btn {
+            padding: 0.5rem 1rem; background: transparent; border: 1px solid var(--border);
+            border-radius: var(--radius-md); color: var(--text-muted); font-size: 0.8125rem;
+            font-weight: 500; font-family: inherit; cursor: pointer; transition: var(--transition);
+        }
+        .clear-all-btn:hover { border-color: var(--accent-secondary); color: var(--accent-secondary); background: rgba(236, 72, 153, 0.1); }
+        .clear-all-btn:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
+
+        .expense-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 60vh; overflow-y: auto; padding-right: 0.25rem; }
+        .expense-list::-webkit-scrollbar { width: 6px; }
+        .expense-list::-webkit-scrollbar-track { background: transparent; }
+        .expense-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .expense-list::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+        .expense-item {
+            display: flex; align-items: center; gap: 1rem; padding: 1rem;
+            background: var(--bg-primary); border: 1px solid var(--border);
+            border-radius: var(--radius-md); transition: var(--transition);
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        .expense-item:hover { border-color: var(--border-hover); background: var(--bg-tertiary); }
+        .expense-item.removing { animation: slideOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }
+        @keyframes slideOut { to { opacity: 0; transform: translateX(100px); } }
+
+        .expense-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .expense-icon svg { width: 22px; height: 22px; }
+
+        .expense-details { flex: 1; min-width: 0; }
+        .expense-title { font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .expense-meta { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.25rem; font-size: 0.75rem; color: var(--text-muted); }
+        .expense-category { padding: 0.125rem 0.5rem; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 100px; font-weight: 500; color: var(--text-secondary); }
+        .expense-date { font-variant-numeric: tabular-nums; }
+        .expense-amount { font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-secondary); white-space: nowrap; }
+
+        .delete-btn { width: 36px; height: 36px; border-radius: var(--radius-sm); background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition); flex-shrink: 0; }
+        .delete-btn:hover { background: rgba(236, 72, 153, 0.15); border-color: var(--accent-secondary); color: var(--accent-secondary); }
+        .delete-btn:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 2px; }
+        .delete-btn svg { width: 16px; height: 16px; }
+
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.5rem; text-align: center; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.5; }
+        .empty-state h3 { font-size: 1.125rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; }
+        .empty-state p { font-size: 0.875rem; }
+
+        .footer { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.8125rem; }
+        .footer a { color: var(--accent-tertiary); text-decoration: none; font-weight: 500; }
+        .footer a:hover { text-decoration: underline; }
+
+        .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1000; display: flex; flex-direction: column; gap: 0.75rem; }
+        .toast { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); animation: toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); min-width: 280px; max-width: 360px; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+        .toast.removing { animation: toastOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }
+        @keyframes toastOut { to { opacity: 0; transform: translateX(100px); } }
+        .toast-success { border-left: 4px solid #22c55e; }
+        .toast-error { border-left: 4px solid var(--accent-secondary); }
+        .toast-info { border-left: 4px solid var(--accent-primary); }
+        .toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+        .toast-message { flex: 1; font-size: 0.875rem; font-weight: 500; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="noise-overlay"></div>
+
+    <div class="app-container">
+        <header class="header">
+            <div class="header-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+            </div>
+            <h1>Expense Tracker</h1>
+            <p>Track your spending, stay on budget</p>
+        </header>
+
+        <main class="main-grid">
+            <aside>
+                <section class="card form-section" aria-labelledby="form-title">
+                    <h2 class="section-title" id="form-title">Add Expense</h2>
+                    <form class="expense-form" id="expenseForm" novalidate>
+                        <div class="form-group">
+                            <label class="form-label" for="expenseTitle">Title</label>
+                            <input type="text" class="form-input" id="expenseTitle" placeholder="e.g., Coffee, Groceries" required maxlength="50" autocomplete="off">
+                        </div>
+
+                        <div class="form-row two-cols">
+                            <div class="form-group">
+                                <label class="form-label" for="expenseAmount">Amount</label>
+                                <input type="number" class="form-input amount-input" id="expenseAmount" placeholder="0.00" step="0.01" min="0.01" required inputmode="decimal">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="expenseCategory">Category</label>
+                                <select class="form-select" id="expenseCategory" required>
+                                    <option value="">Select category</option>
+                                    <option value="food">🍔 Food & Dining</option>
+                                    <option value="transport">🚌 Transport</option>
+                                    <option value="shopping">🛍️ Shopping</option>
+                                    <option value="entertainment">🎮 Entertainment</option>
+                                    <option value="health">🏥 Health & Medical</option>
+                                    <option value="utilities">💡 Utilities</option>
+                                    <option value="other">📦 Other</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="expenseDate">Date</label>
+                            <input type="date" class="form-input" id="expenseDate" required>
+                        </div>
+
+                        <button type="submit" class="submit-btn" aria-label="Add expense">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            Add Expense
+                        </button>
+                    </form>
+                </section>
+
+                <section class="card summary-card sticky" aria-labelledby="summary-title">
+                    <h2 class="section-title" id="summary-title">Total Expenses</h2>
+                    <div class="total-expense">
+                        <div class="total-label">Total Spent</div>
+                        <div class="total-amount" id="totalAmount">$0.00</div>
+                        <div class="expense-count">
+                            <span id="expenseCount">0</span> expense<span id="expensePlural">s</span> recorded
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card filter-section sticky" aria-labelledby="filter-title">
+                    <h2 class="section-title" id="filter-title">Filter by Category</h2>
+                    <div class="filter-chips" id="filterChips" role="group" aria-label="Expense categories">
+                        <button type="button" class="filter-chip active" data-category="all" aria-pressed="true">All</button>
+                        <button type="button" class="filter-chip" data-category="food" aria-pressed="false">Food</button>
+                        <button type="button" class="filter-chip" data-category="transport" aria-pressed="false">Transport</button>
+                        <button type="button" class="filter-chip" data-category="shopping" aria-pressed="false">Shopping</button>
+                        <button type="button" class="filter-chip" data-category="entertainment" aria-pressed="false">Entertainment</button>
+                        <button type="button" class="filter-chip" data-category="health" aria-pressed="false">Health</button>
+                        <button type="button" class="filter-chip" data-category="utilities" aria-pressed="false">Utilities</button>
+                        <button type="button" class="filter-chip" data-category="other" aria-pressed="false">Other</button>
+                    </div>
+                </section>
+            </aside>
+
+            <section class="card list-section" aria-labelledby="list-title">
+                <div class="list-header">
+                    <h2 class="section-title list-title" id="list-title">Expenses</h2>
+                    <button type="button" class="clear-all-btn" id="clearAllBtn" aria-label="Clear all expenses">Clear All</button>
+                </div>
+                <div class="expense-list" id="expenseList" role="list" aria-label="Expense list"></div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>Built with care • Data stored locally in your browser</p>
+        </footer>
+    </div>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            const state = { expenses: [], currentFilter: 'all' };
+
+            const categories = {
+                food: { label: 'Food & Dining', color: '#f97316' },
+                transport: { label: 'Transport', color: '#06b6d4' },
+                shopping: { label: 'Shopping', color: '#a855f7' },
+                entertainment: { label: 'Entertainment', color: '#ec4899' },
+                health: { label: 'Health & Medical', color: '#22c55e' },
+                utilities: { label: 'Utilities', color: '#eab308' },
+                other: { label: 'Other', color: '#64748b' }
+            };
+
+            const categoryIcons = {
+                food: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.577 10.657a7.034 7.034 0 0 1-4.846 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0Z"/><path d="M12 4v6"/></svg>',
+                transport: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/><path d="M4 14h4"/><path d="M20 14h-4"/><path d="M8 14H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4"/><path d="M10 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+                shopping: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>',
+                entertainment: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>',
+                health: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10"/><path d="M12 6v6"/><path d="M9 12h6"/></svg>',
+                utilities: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 16.12a6 6 0 0 1-10 0"/></svg>',
+                other: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>'
+            };
+
+            const elements = {
+                form: document.getElementById('expenseForm'),
+                titleInput: document.getElementById('expenseTitle'),
+                amountInput: document.getElementById('expenseAmount'),
+                categorySelect: document.getElementById('expenseCategory'),
+                dateInput: document.getElementById('expenseDate'),
+                totalAmount: document.getElementById('totalAmount'),
+                expenseCount: document.getElementById('expenseCount'),
+                expensePlural: document.getElementById('expensePlural'),
+                filterChips: document.getElementById('filterChips'),
+                expenseList: document.getElementById('expenseList'),
+                clearAllBtn: document.getElementById('clearAllBtn'),
+                toastContainer: document.getElementById('toastContainer')
+            };
+
+            const formatCurrency = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(amount);
+            const formatDate = (dateStr) => new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const generateId = () => Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+            const escapeHtml = (text) => { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; };
+
+            const showToast = (message, type = 'info') => {
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                toast.setAttribute('role', 'alert');
+                const icons = {
+                    success: '<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/><circle cx="12" cy="12" r="10"/></svg>',
+                    error: '<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                    info: '<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+                };
+                toast.innerHTML = `${icons[type]}<span class="toast-message">${message}</span>`;
+                elements.toastContainer.appendChild(toast);
+                setTimeout(() => { toast.classList.add('removing'); toast.addEventListener('animationend', () => toast.remove()); }, 4000);
+            };
+
+            const loadExpenses = () => {
+                try {
+                    const stored = localStorage.getItem('expenseTracker_expenses');
+                    if (stored) { state.expenses = JSON.parse(stored); }
+                } catch (e) { console.error('Failed to load expenses:', e); showToast('Failed to load saved expenses', 'error'); }
+            };
+
+            const saveExpenses = () => {
+                try { localStorage.setItem('expenseTracker_expenses', JSON.stringify(state.expenses)); }
+                catch (e) { console.error('Failed to save expenses:', e); showToast('Failed to save expenses', 'error'); }
+            };
+
+            const renderExpenseItem = (expense) => {
+                const cat = categories[expense.category] || categories.other;
+                const item = document.createElement('div');
+                item.className = 'expense-item';
+                item.dataset.id = expense.id;
+                item.role = 'listitem';
+                item.innerHTML = `
+                    <div class="expense-icon" style="background: ${cat.color}20; color: ${cat.color};" aria-hidden="true">
+                        ${categoryIcons[expense.category] || categoryIcons.other}
+                    </div>
+                    <div class="expense-details">
+                        <div class="expense-title">${escapeHtml(expense.title)}</div>
+                        <div class="expense-meta">
+                            <span class="expense-category">${cat.label}</span>
+                            <span class="expense-date">${formatDate(expense.date)}</span>
+                        </div>
+                    </div>
+                    <div class="expense-amount">${formatCurrency(expense.amount)}</div>
+                    <button type="button" class="delete-btn" aria-label="Delete ${escapeHtml(expense.title)}" data-id="${expense.id}">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                `;
+                return item;
+            };
+
+            const renderExpenses = () => {
+                const filtered = state.currentFilter === 'all'
+                    ? state.expenses
+                    : state.expenses.filter(e => e.category === state.currentFilter);
+                filtered.sort((a, b) => new Date(b.date) - new Date(a.date) || b.id.localeCompare(a.id));
+
+                elements.expenseList.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'empty-state';
+                    emptyState.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <line x1="12" y1="8" x2="12" y2="16"/>
+                            <line x1="8" y1="12" x2="16" y2="12"/>
+                        </svg>
+                        <h3>${state.expenses.length === 0 ? 'No expenses yet' : 'No expenses in this category'}</h3>
+                        <p>${state.expenses.length === 0 ? 'Add your first expense to get started' : 'Try a different filter or add a new expense'}</p>
+                    `;
+                    elements.expenseList.appendChild(emptyState);
+                    return;
+                }
+
+                filtered.forEach((expense, index) => {
+                    const item = renderExpenseItem(expense);
+                    item.style.animationDelay = `${index * 0.05}s`;
+                    elements.expenseList.appendChild(item);
+                });
+            };
+
+            const renderSummary = () => {
+                const total = state.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+                const count = state.expenses.length;
+                elements.totalAmount.textContent = formatCurrency(total);
+                elements.expenseCount.textContent = count;
+                elements.expensePlural.textContent = count === 1 ? '' : 's';
+            };
+
+            const renderFilterChips = () => {
+                elements.filterChips.querySelectorAll('.filter-chip').forEach(chip => {
+                    const isActive = chip.dataset.category === state.currentFilter;
+                    chip.classList.toggle('active', isActive);
+                    chip.setAttribute('aria-pressed', isActive);
+                });
+            };
+
+            const renderAll = () => { renderExpenses(); renderSummary(); renderFilterChips(); };
+
+            const handleFormSubmit = (e) => {
+                e.preventDefault();
+                const title = elements.titleInput.value.trim();
+                const amount = parseFloat(elements.amountInput.value);
+                const category = elements.categorySelect.value;
+                const date = elements.dateInput.value;
+
+                if (!title || isNaN(amount) || !category || !date) {
+                    showToast('Please fill in all fields', 'error');
+                    return;
+                }
+
+                const expense = { id: generateId(), title, amount, category, date, createdAt: new Date().toISOString() };
+                state.expenses.unshift(expense);
+                saveExpenses();
+                renderAll();
+
+                elements.form.reset();
+                elements.dateInput.valueAsDate = new Date();
+                elements.titleInput.focus();
+
+                showToast(`Added "${title}" - ${formatCurrency(amount)}`, 'success');
+            };
+
+            const handleDelete = (e) => {
+                const deleteBtn = e.target.closest('.delete-btn');
+                if (!deleteBtn) return;
+                const id = deleteBtn.dataset.id;
+                const expense = state.expenses.find(e => e.id === id);
+                if (!expense) return;
+
+                const item = deleteBtn.closest('.expense-item');
+                item.classList.add('removing');
+                item.addEventListener('animationend', () => {
+                    state.expenses = state.expenses.filter(e => e.id !== id);
+                    saveExpenses();
+                    renderAll();
+                    showToast(`Deleted "${expense.title}"`, 'success');
+                }, { once: true });
+            };
+
+            const handleFilter = (e) => {
+                const chip = e.target.closest('.filter-chip');
+                if (!chip) return;
+                state.currentFilter = chip.dataset.category;
+                renderFilterChips();
+                renderExpenses();
+            };
+
+            const handleClearAll = () => {
+                if (state.expenses.length === 0) { showToast('No expenses to clear', 'info'); return; }
+                if (confirm('Are you sure you want to delete all expenses? This cannot be undone.')) {
+                    state.expenses = [];
+                    saveExpenses();
+                    renderAll();
+                    showToast('All expenses cleared', 'success');
+                }
+            };
+
+            const init = () => {
+                elements.dateInput.valueAsDate = new Date();
+                loadExpenses();
+                renderAll();
+
+                elements.form.addEventListener('submit', handleFormSubmit);
+                elements.expenseList.addEventListener('click', handleDelete);
+                elements.filterChips.addEventListener('click', handleFilter);
+                elements.clearAllBtn.addEventListener('click', handleClearAll);
+
+                elements.filterChips.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const chip = e.target.closest('.filter-chip');
+                        if (chip) chip.click();
+                    }
+                });
+
+                elements.titleInput.focus();
+            };
+
+            if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); }
+            else { init(); }
+        })();
+    </script>
+</body>
+</html>
